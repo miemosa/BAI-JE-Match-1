@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BAI-JE Transaction Matcher</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+            background: #f5f7fa;
+            min-height: 100vh;
+            padding: 0;
+            margin: 0;
+        }
+        
+        .header-bar {
+            background: #1a1f36;
+            color: white;
+            padding: 20px 40px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .header-bar h1 {
+            margin: 0;
+            font-size: 24px;
+            font-weight: 600;
+            color: white;
+        }
+        
+        .header-bar .subtitle {
+            margin: 5px 0 0 0;
+            font-size: 14px;
+            color: #a0aec0;
+        }
+        
+        .main-wrapper {
+            display: flex;
+            gap: 24px;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+        
+        .sidebar {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            border: 1px solid #e2e8f0;
+            width: 320px;
+            padding: 24px;
+            height: fit-content;
+            position: sticky;
+            top: 24px;
+        }
+        
+        .sidebar h2 {
+            color: #1a1f36;
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .step {
+            display: flex;
+            align-items: flex-start;
+            margin-bottom: 16px;
+            padding: 12px;
+            border-radius: 6px;
+            transition: all 0.2s;
+            border-left: 3px solid transparent;
+        }
+        
+        .step.active {
+            background: #edf2f7;
+            border-left-color: #2c5282;
+        }
+        
+        .step.completed {
+            background: #f0fff4;
+            border-left-color: #38a169;
+        }
+        
+        .step-number {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: #cbd5e0;
+            color: #4a5568;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 13px;
+            margin-right: 12px;
+            flex-shrink: 0;
+        }
+        
+        .step.active .step-number {
+            background: #2c5282;
+            color: white;
+        }
+        
+        .step.completed .step-number {
+            background: #38a169;
+            color: white;
+        }
+        
+        .step-text {
+            color: #718096;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+        
+        .step.active .step-text {
+            color: #2d3748;
+            font-weight: 500;
+        }
+        
+        .summary-section {
+            margin-top: 30px;
+            display: none;
+        }
+        
+        .summary-section.show {
+            display: block;
+        }
+        
+        .summary-section h3 {
+            color: #1a1f36;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .summary-table {
+            width: 100%;
+            font-size: 11px;
+            border-collapse: collapse;
+        }
+        
+        .summary-table th {
+            background: #edf2f7;
+            padding: 10px 8px;
+            text-align: left;
+            font-weight: 600;
+            border-bottom: 2px solid #cbd5e0;
+            font-size: 10px;
+            color: #4a5568;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .summary-table td {
+            padding: 10px 8px;
+            border-bottom: 1px solid #e2e8f0;
+            color: #2d3748;
+        }
+        
+        .summary-table tr:hover {
+            background: #f7fafc;
+        }
+        
+        .download-btn {
+            width: 100%;
+            padding: 14px;
+            background: #2c5282;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            margin-bottom: 20px;
+            display: none;
+            transition: all 0.2s;
+        }
+        
+        .download-btn.show {
+            display: block;
+        }
+        
+        .download-btn:hover {
+            background: #2a4365;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        
+        .container {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            border: 1px solid #e2e8f0;
+            flex: 1;
+            padding: 32px;
+        }
+        
+        h1 {
+            color: #1a1f36;
+            margin-bottom: 8px;
+            font-size: 24px;
+            font-weight: 600;
+        }
+        
+        .subtitle {
+            color: #718096;
+            margin-bottom: 32px;
+            font-size: 14px;
+        }
+        
+        .upload-section {
+            margin-bottom: 30px;
+        }
+        
+        .upload-section h2 {
+            color: #2d3748;
+            font-size: 15px;
+            font-weight: 600;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .upload-section h2::before {
+            content: '';
+            width: 3px;
+            height: 18px;
+            background: #2c5282;
+            margin-right: 10px;
+            border-radius: 2px;
+        }
+        
+        .drop-zone {
+            border: 2px dashed #cbd5e0;
+            border-radius: 6px;
+            padding: 32px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: #f7fafc;
+        }
+        
+        .drop-zone:hover {
+            border-color: #2c5282;
+            background: #edf2f7;
+        }
+        
+        .drop-zone.dragover {
+            border-color: #2c5282;
+            background: #e6fffa;
+            border-style: solid;
+        }
+        
+        .drop-zone-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+        
+        .drop-zone-text {
+            color: #2d3748;
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 8px;
+        }
+        
+        .drop-zone-hint {
+            color: #a0aec0;
+            font-size: 12px;
+        }
+        
+        .file-input {
+            display: none;
+        }
+        
+        .file-list {
+            margin-top: 15px;
+        }
+        
+        .file-item {
+            background: #edf2f7;
+            padding: 10px 12px;
+            border-radius: 4px;
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border: 1px solid #e2e8f0;
+        }
+        
+        .file-name {
+            color: #2d3748;
+            font-size: 13px;
+            flex: 1;
+            font-weight: 500;
+        }
+        
+        .file-remove {
+            background: #e53e3e;
+            color: white;
+            border: none;
+            padding: 4px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 11px;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+        
+        .file-remove:hover {
+            background: #c53030;
+        }
+        
+        .btn-container {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+        }
+        
+        .btn {
+            flex: 1;
+            padding: 14px 24px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .btn-primary {
+            background: #2c5282;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #2a4365;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        
+        .btn-primary:disabled {
+            background: #cbd5e0;
+            color: #a0aec0;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .btn-secondary {
+            background: white;
+            color: #2c5282;
+            border: 2px solid #2c5282;
+        }
+        
+        .btn-secondary:hover {
+            background: #edf2f7;
+        }
+        
+        .progress {
+            display: none;
+            margin-top: 20px;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: #e2e8f0;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: #2c5282;
+            animation: progress 2s infinite;
+        }
+        
+        @keyframes progress {
+            0% { width: 0%; }
+            50% { width: 70%; }
+            100% { width: 100%; }
+        }
+        
+        .progress-text {
+            text-align: center;
+            color: #718096;
+            margin-top: 12px;
+            font-size: 13px;
+        }
+        
+        .alert {
+            padding: 12px 16px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            display: none;
+            font-size: 13px;
+            border-left: 4px solid;
+        }
+        
+        .alert-success {
+            background: #f0fff4;
+            color: #22543d;
+            border-color: #38a169;
+        }
+        
+        .alert-error {
+            background: #fff5f5;
+            color: #742a2a;
+            border-color: #e53e3e;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header Bar -->
+    <div class="header-bar">
+        <h1>🏦 BAI-JE Transaction Matcher</h1>
+        <p class="subtitle">Enterprise Transaction Processing System</p>
+    </div>
+    
+    <div class="main-wrapper">
+        <!-- Main Content -->
+        <div class="container" id="uploadContainer" style="max-width: 900px; margin: 0 auto;">
+        
+        <div class="alert alert-success" id="successAlert"></div>
+        <div class="alert alert-error" id="errorAlert"></div>
+        
+        <form id="uploadForm" enctype="multipart/form-data">
+            <!-- NetSuite File Upload -->
+            <div class="upload-section">
+                <h2>📄 NetSuite Transaction Details</h2>
+                <div class="drop-zone" id="netsuiteDropZone">
+                    <div class="drop-zone-icon">📁</div>
+                    <div class="drop-zone-text">Drop NetSuite file here or click to browse</div>
+                    <div class="drop-zone-hint">Accepts: BAI-JE Transaction Details MM.YYYY.xlsx</div>
+                </div>
+                <input type="file" id="netsuiteFile" name="netsuite_file" class="file-input" accept=".xls,.xlsx">
+                <div class="file-list" id="netsuiteFileList"></div>
+            </div>
+            
+            <!-- Bank Files Upload -->
+            <div class="upload-section">
+                <h2>🏦 Bank Transaction Details</h2>
+                <div class="drop-zone" id="bankDropZone">
+                    <div class="drop-zone-icon">📂</div>
+                    <div class="drop-zone-text">Drop bank files here or click to browse</div>
+                    <div class="drop-zone-hint">Accepts: #### - MM.YYYY.xlsx (Multiple files allowed)</div>
+                </div>
+                <input type="file" id="bankFiles" name="bank_files" class="file-input" accept=".xlsx" multiple>
+                <div class="file-list" id="bankFileList"></div>
+            </div>
+            
+            <!-- Buttons -->
+            <div class="btn-container">
+                <button type="button" class="btn btn-secondary" onclick="window.location.href='/mapping'">
+                    ⚙️ Edit Mapping
+                </button>
+                <button type="submit" class="btn btn-primary" id="runBtn" disabled>
+                    ▶️ RUN
+                </button>
+            </div>
+            
+            <!-- Progress -->
+            <div class="progress" id="progress">
+                <div class="progress-bar">
+                    <div class="progress-fill"></div>
+                </div>
+                <div class="progress-text">Processing files... Please wait</div>
+            </div>
+        </form>
+        
+        <!-- Summary Section (Hidden by default) -->
+        <div id="summarySection" style="display: none; margin-top: 40px; padding-top: 40px; border-top: 2px solid #e2e8f0;">
+            <div style="margin-bottom: 24px;">
+                <h2 style="color: #1a1f36; font-size: 20px; font-weight: 600; margin: 0;">📊 Processing Summary</h2>
+                <p style="color: #718096; font-size: 14px; margin: 8px 0 0 0;">Transaction matching completed successfully</p>
+            </div>
+            
+            <div style="background: #f7fafc; padding: 24px; border-radius: 8px; border: 1px solid #e2e8f0;">
+                <h3 style="color: #1a1f36; font-size: 16px; font-weight: 600; margin-bottom: 16px;">Transaction Summary by GL Account</h3>
+                <table class="summary-table" id="summaryTable" style="background: white;">
+                    <thead>
+                        <tr>
+                            <th>GL Account Number</th>
+                            <th>Bank Account Name</th>
+                            <th>Matched Transactions</th>
+                            <th>Total Amount (USD)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="summaryBody">
+                        <!-- Data will be inserted here -->
+                    </tbody>
+                </table>
+            </div>
+            
+            <div style="margin-top: 24px; display: flex; gap: 16px;">
+                <button class="btn btn-secondary" onclick="resetForm()" style="width: auto;">
+                    ← Process New Files
+                </button>
+                <button class="btn btn-primary" onclick="downloadFile()" style="width: auto;">
+                    📥 Download Excel File
+                </button>
+            </div>
+        </div>
+        
+        </div>
+    </div>
+    
+    <script>
+        let downloadUrl = null;
+        let downloadFilename = null;
+        let summaryData = null;
+        let netsuiteFile = null;
+        let bankFiles = [];
+        
+        // NetSuite drop zone
+        const netsuiteDropZone = document.getElementById('netsuiteDropZone');
+        const netsuiteInput = document.getElementById('netsuiteFile');
+        const netsuiteFileList = document.getElementById('netsuiteFileList');
+        
+        netsuiteDropZone.addEventListener('click', () => netsuiteInput.click());
+        
+        netsuiteDropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            netsuiteDropZone.classList.add('dragover');
+        });
+        
+        netsuiteDropZone.addEventListener('dragleave', () => {
+            netsuiteDropZone.classList.remove('dragover');
+        });
+        
+        netsuiteDropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            netsuiteDropZone.classList.remove('dragover');
+            if (e.dataTransfer.files.length > 0) {
+                netsuiteFile = e.dataTransfer.files[0];
+                updateNetsuiteFileList();
+            }
+        });
+        
+        netsuiteInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                netsuiteFile = e.target.files[0];
+                updateNetsuiteFileList();
+            }
+        });
+        
+        // Bank drop zone
+        const bankDropZone = document.getElementById('bankDropZone');
+        const bankInput = document.getElementById('bankFiles');
+        const bankFileList = document.getElementById('bankFileList');
+        
+        bankDropZone.addEventListener('click', () => bankInput.click());
+        
+        bankDropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            bankDropZone.classList.add('dragover');
+        });
+        
+        bankDropZone.addEventListener('dragleave', () => {
+            bankDropZone.classList.remove('dragover');
+        });
+        
+        bankDropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            bankDropZone.classList.remove('dragover');
+            if (e.dataTransfer.files.length > 0) {
+                bankFiles = Array.from(e.dataTransfer.files);
+                updateBankFileList();
+            }
+        });
+        
+        bankInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                bankFiles = Array.from(e.target.files);
+                updateBankFileList();
+            }
+        });
+        
+        function updateNetsuiteFileList() {
+            netsuiteFileList.innerHTML = '';
+            if (netsuiteFile) {
+                const fileItem = document.createElement('div');
+                fileItem.className = 'file-item';
+                fileItem.innerHTML = `
+                    <span class="file-name">📄 ${netsuiteFile.name}</span>
+                    <button type="button" class="file-remove" onclick="removeNetsuiteFile()">Remove</button>
+                `;
+                netsuiteFileList.appendChild(fileItem);
+            }
+            updateRunButton();
+        }
+        
+        function updateBankFileList() {
+            bankFileList.innerHTML = '';
+            bankFiles.forEach((file, index) => {
+                const fileItem = document.createElement('div');
+                fileItem.className = 'file-item';
+                fileItem.innerHTML = `
+                    <span class="file-name">🏦 ${file.name}</span>
+                    <button type="button" class="file-remove" onclick="removeBankFile(${index})">Remove</button>
+                `;
+                bankFileList.appendChild(fileItem);
+            });
+            updateRunButton();
+        }
+        
+        function removeNetsuiteFile() {
+            netsuiteFile = null;
+            netsuiteInput.value = '';
+            updateNetsuiteFileList();
+        }
+        
+        function removeBankFile(index) {
+            bankFiles.splice(index, 1);
+            updateBankFileList();
+        }
+        
+        function updateRunButton() {
+            const runBtn = document.getElementById('runBtn');
+            runBtn.disabled = !(netsuiteFile && bankFiles.length > 0);
+        }
+        
+        function downloadFile() {
+            if (downloadUrl && downloadFilename) {
+                const a = document.createElement('a');
+                a.href = downloadUrl;
+                a.download = downloadFilename;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+            }
+        }
+        
+        function resetForm() {
+            // Hide summary section
+            document.getElementById('summarySection').style.display = 'none';
+            
+            // Reset form
+            document.getElementById('uploadForm').reset();
+            netsuiteFile = null;
+            bankFiles = [];
+            updateNetsuiteFileList();
+            updateBankFileList();
+            
+            // Clear alerts
+            document.getElementById('successAlert').style.display = 'none';
+            document.getElementById('errorAlert').style.display = 'none';
+            
+            // Clear download data
+            downloadUrl = null;
+            downloadFilename = null;
+            summaryData = null;
+            
+            // Scroll to top
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        
+        // Form submission
+        document.getElementById('uploadForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const formData = new FormData();
+            formData.append('netsuite_file', netsuiteFile);
+            bankFiles.forEach(file => {
+                formData.append('bank_files', file);
+            });
+            
+            const progress = document.getElementById('progress');
+            const runBtn = document.getElementById('runBtn');
+            const successAlert = document.getElementById('successAlert');
+            const errorAlert = document.getElementById('errorAlert');
+            
+            progress.style.display = 'block';
+            runBtn.disabled = true;
+            successAlert.style.display = 'none';
+            errorAlert.style.display = 'none';
+            
+            try {
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                if (response.ok) {
+                    // Get summary data from response header
+                    const summaryHeader = response.headers.get('X-Summary-Data');
+                    if (summaryHeader) {
+                        summaryData = JSON.parse(decodeURIComponent(summaryHeader));
+                    }
+                    
+                    const blob = await response.blob();
+                    downloadUrl = window.URL.createObjectURL(blob);
+                    downloadFilename = response.headers.get('content-disposition').split('filename=')[1].replace(/"/g, '');
+                    
+                    // Display summary
+                    if (summaryData) {
+                        displaySummary(summaryData);
+                        document.getElementById('summarySection').style.display = 'block';
+                        
+                        // Scroll to summary
+                        setTimeout(() => {
+                            document.getElementById('summarySection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        }, 100);
+                    }
+                    
+                    successAlert.textContent = '✅ Files processed successfully! Review the summary below.';
+                    successAlert.style.display = 'block';
+                } else {
+                    const error = await response.json();
+                    throw new Error(error.error || 'Processing failed');
+                }
+            } catch (error) {
+                errorAlert.textContent = '❌ Error: ' + error.message;
+                errorAlert.style.display = 'block';
+            } finally {
+                progress.style.display = 'none';
+                runBtn.disabled = false;
+            }
+        });
+        
+        function displaySummary(data) {
+            const summaryBody = document.getElementById('summaryBody');
+            summaryBody.innerHTML = '';
+            
+            let totalCount = 0;
+            let totalAmount = 0;
+            
+            data.forEach(row => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td style="font-weight: 600; color: #2c5282;">${row.gl_account}</td>
+                    <td>${row.bank_account}</td>
+                    <td style="text-align: center;">${row.count.toLocaleString()}</td>
+                    <td style="text-align: right; font-weight: 500;">$${parseFloat(row.total_amount).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                `;
+                summaryBody.appendChild(tr);
+                
+                totalCount += row.count;
+                totalAmount += parseFloat(row.total_amount);
+            });
+            
+            // Add total row
+            const totalRow = document.createElement('tr');
+            totalRow.style.background = '#edf2f7';
+            totalRow.style.fontWeight = '700';
+            totalRow.innerHTML = `
+                <td style="color: #1a1f36;">TOTAL</td>
+                <td></td>
+                <td style="text-align: center; color: #1a1f36;">${totalCount.toLocaleString()}</td>
+                <td style="text-align: right; color: #1a1f36;">$${totalAmount.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+            `;
+            summaryBody.appendChild(totalRow);
+        }
+    </script>
+</body>
+</html>

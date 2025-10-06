@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Mapping - BAI-JE Transaction Matcher</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 40px;
+        }
+        
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+        
+        h1 {
+            color: #333;
+            font-size: 32px;
+        }
+        
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-secondary {
+            background: white;
+            color: #667eea;
+            border: 2px solid #667eea;
+            margin-right: 10px;
+        }
+        
+        .btn-secondary:hover {
+            background: #f0f4ff;
+        }
+        
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+        
+        .btn-success:hover {
+            background: #218838;
+        }
+        
+        .table-container {
+            overflow-x: auto;
+            margin-bottom: 20px;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+        
+        th {
+            background: #f8f9fa;
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            color: #333;
+            border-bottom: 2px solid #dee2e6;
+        }
+        
+        td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #dee2e6;
+        }
+        
+        tr:hover {
+            background: #f8f9fa;
+        }
+        
+        input[type="text"],
+        input[type="number"] {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        
+        input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .alert {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+        }
+        
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .alert-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .btn-group {
+            display: flex;
+            gap: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>⚙️ CC Accounts Mapping</h1>
+            <div class="btn-group">
+                <button class="btn btn-secondary" onclick="window.location.href='/'">
+                    ← Back
+                </button>
+                <button class="btn btn-success" onclick="saveMapping()">
+                    💾 Save Changes
+                </button>
+            </div>
+        </div>
+        
+        <div class="alert alert-success" id="successAlert"></div>
+        <div class="alert alert-error" id="errorAlert"></div>
+        
+        <div class="table-container">
+            <table id="mappingTable">
+                <thead>
+                    <tr>
+                        <th>GL Account</th>
+                        <th>GL Account Description</th>
+                        <th>Bank Account</th>
+                        <th>Bank Account Number</th>
+                        <th>Origination Account ID</th>
+                    </tr>
+                </thead>
+                <tbody id="mappingBody">
+                    <!-- Data will be loaded here -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <script>
+        let mappingData = {{ mapping | tojson | safe }};
+        
+        function loadTable() {
+            const tbody = document.getElementById('mappingBody');
+            tbody.innerHTML = '';
+            
+            mappingData.forEach((row, index) => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><input type="number" value="${row['GL Account'] || ''}" onchange="updateRow(${index}, 'GL Account', this.value)"></td>
+                    <td><input type="text" value="${row['GL Account Description'] || ''}" onchange="updateRow(${index}, 'GL Account Description', this.value)"></td>
+                    <td><input type="text" value="${row['bank_account'] || ''}" onchange="updateRow(${index}, 'bank_account', this.value)"></td>
+                    <td><input type="text" value="${row['bank_account_number'] || ''}" onchange="updateRow(${index}, 'bank_account_number', this.value)"></td>
+                    <td><input type="text" value="${row['origination account id'] || ''}" onchange="updateRow(${index}, 'origination account id', this.value)"></td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+        
+        function updateRow(index, field, value) {
+            mappingData[index][field] = value;
+        }
+        
+        async function saveMapping() {
+            const successAlert = document.getElementById('successAlert');
+            const errorAlert = document.getElementById('errorAlert');
+            
+            successAlert.style.display = 'none';
+            errorAlert.style.display = 'none';
+            
+            try {
+                const response = await fetch('/api/mapping', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(mappingData)
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    successAlert.textContent = '✅ ' + result.message;
+                    successAlert.style.display = 'block';
+                } else {
+                    throw new Error(result.error);
+                }
+            } catch (error) {
+                errorAlert.textContent = '❌ Error: ' + error.message;
+                errorAlert.style.display = 'block';
+            }
+        }
+        
+        // Load table on page load
+        loadTable();
+    </script>
+</body>
+</html>
